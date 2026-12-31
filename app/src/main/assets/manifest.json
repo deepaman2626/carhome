@@ -1,0 +1,18 @@
+{
+  "name": "Car Home",
+  "short_name": "Car Home",
+  "description": "Lightweight, ad-free home screen dashboard for car displays with fuel/speed dot-matrix gauge, maps, weather & AQI, media controls, and engine data.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0909",
+  "theme_color": "#0b0909",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

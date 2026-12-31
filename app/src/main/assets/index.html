@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0909" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Car Home</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Optional Start-up Splash Animation (tap anywhere to skip) -->
+  <div class="startup-overlay" id="startupOverlay" aria-label="Start-up animation, tap to skip" hidden>
+    <div class="startup-stage">
+      <canvas id="startupCanvas" width="520" height="320" aria-hidden="true"></canvas>
+      <div class="startup-car" id="startupCar"></div>
+    </div>
+    <p class="startup-hint">Tap anywhere to skip</p>
+  </div>
+
+  <!-- Main Responsive Car Dashboard Grid -->
+  <main class="dashboard" id="dashboard" data-panel-open="false">
+    <!-- Left Column: Dot-Matrix Fuel/Speed Gauge Hero Card -->
+    <section class="card hero-card" id="heroCard" aria-label="Fuel and speed gauge">
+      <button class="hero-tap-area" id="heroTapBtn" type="button" aria-label="Open Engine data or toggle driving preview">
+        <div class="gauge-box">
+          <canvas id="gaugeCanvas" aria-hidden="true"></canvas>
+
+          <div class="gauge-center">
+            <!-- Parked: Car illustration / custom uploaded image -->
+            <div class="car-slot" id="carSlot">
+              <div class="car-art-wrap" id="carArtWrap"></div>
+              <img class="custom-car-photo" id="customCarPhoto" alt="Your car" hidden />
+            </div>
+            <!-- Driving: Live Speedometer takes the car's place -->
+            <div class="speed-slot" id="speedSlot" aria-live="polite">
+              <span class="speed-num" id="speedNum">0</span>
+              <span class="speed-unit" id="speedUnit">km/h</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-primary">
+          <div class="hero-big" id="heroBig">387 km</div>
+          <div class="hero-sub" id="heroSub">of fuel left</div>
+        </div>
+      </button>
+
+      <div class="hero-divider"></div>
+
+      <div class="hero-stats" id="heroStats">
+        <div class="stat-cell">
+          <span class="stat-val" id="stat1Val">15.8</span>
+          <span class="stat-lbl" id="stat1Lbl">km per litre</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-val" id="stat2Val">₹1,280</span>
+          <span class="stat-lbl" id="stat2Lbl">this month</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-val" id="stat3Val">2400 km</span>
+          <span class="stat-lbl" id="stat3Lbl">to service</span>
+        </div>
+      </div>
+
+      <!-- Subtle floating status dot when live GPS or speed simulation is active -->
+      <button class="hero-mode-chip" id="heroDriveChip" type="button" title="Toggle driving preview / simulation">
+        <span class="chip-dot" id="driveChipDot"></span>
+        <span id="driveChipText">Parked</span>
+      </button>
+    </section>
+
+    <!-- Center Column: Maps, AQI/Weather, Contextual Action Cards -->
+    <section class="center-col" id="centerCol" aria-label="Navigation, weather, and quick actions">
+      <!-- Map Card -->
+      <div class="card map-card">
+        <div class="map-top-row" id="mapTopRow">
+          <button class="map-main-btn" id="openMapBtn" type="button" title="Expand map on right half">
+            <div class="map-copy">
+              <span class="map-title">Map</span>
+              <span class="map-subtitle" id="mapSubtitle">CarPlay • Google Maps</span>
+            </div>
+            <svg class="map-arrow-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2.5L4.5 21l7.5-4 7.5 4L12 2.5z" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="map-expand-btn" id="mapMaximizeBtn" type="button" title="Maximize map to half screen" aria-label="Maximize map to right half of screen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+            </svg>
+          </button>
+          <button class="aa-btn" id="androidAutoBtn" type="button" hidden aria-label="Open Android Auto">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3L4 19h2.8l1.6-3.4h7.2L17.2 19H20L12 3zm-2.3 10L12 8.1l2.3 4.9H9.7z" fill="currentColor" />
+            </svg>
+            <span>Auto</span>
+          </button>
+        </div>
+        <div class="hairline-h"></div>
+        <div class="map-shortcuts">
+          <button class="map-shortcut-btn" id="navWorkBtn" type="button">Work</button>
+          <div class="hairline-v"></div>
+          <button class="map-shortcut-btn" id="navHomeBtn" type="button">Home</button>
+        </div>
+      </div>
+
+      <!-- AQI & Weather Card -->
+      <button class="card env-card" id="envCardBtn" type="button" aria-label="Weather and air quality details">
+        <span class="aqi-stripe" id="aqiStripe"></span>
+        <div class="env-half env-aqi">
+          <span class="env-num" id="aqiVal">62</span>
+          <span class="env-label" id="aqiLabel">AQI moderate</span>
+        </div>
+        <div class="hairline-v env-divider"></div>
+        <div class="env-half env-weather">
+          <span class="weather-glyph" id="weatherGlyph" aria-hidden="true"></span>
+          <div class="weather-copy">
+            <span class="env-num" id="weatherTemp">21°</span>
+            <span class="env-label" id="weatherDesc">Clear</span>
+          </div>
+        </div>
+      </button>
+
+      <!-- Stacked Contextual Action Card -->
+      <div class="card actions-card">
+        <button class="action-row" id="actionTopBtn" type="button">
+          <div class="action-copy">
+            <span class="action-title" id="actionTopTitle">Log fuel</span>
+            <span class="action-sub" id="actionTopSub">Last filled 3 days ago</span>
+          </div>
+          <span class="action-icon" id="actionTopIcon" aria-hidden="true"></span>
+        </button>
+        <div class="hairline-h"></div>
+        <button class="action-row" id="actionBottomBtn" type="button">
+          <div class="action-copy">
+            <span class="action-title" id="actionBottomTitle">Insurance</span>
+            <span class="action-sub" id="actionBottomSub">Expires in 12 days</span>
+          </div>
+          <span class="action-icon" id="actionBottomIcon" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Half-Screen Right Map Panel (shown when map is maximized) -->
+    <section class="card map-split-panel" id="mapSplitPanel" aria-label="Live Map" hidden>
+      <header class="map-split-header">
+        <div class="map-split-title-group">
+          <svg class="map-split-pin" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.5L4.5 21l7.5-4 7.5 4L12 2.5z" fill="currentColor" />
+          </svg>
+          <span class="map-split-title" id="mapSplitTitle">Google Maps</span>
+          <span class="map-source-pill" id="mapSourcePill">CarPlay</span>
+        </div>
+        <div class="map-split-controls">
+          <button class="map-hdr-btn" id="mapExternalBtn" type="button" title="Open in Google Maps app" aria-label="Open in Google Maps">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 4h6v6M10 14L20 4M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+            </svg>
+          </button>
+          <button class="map-hdr-btn" id="mapFullToggleBtn" type="button" title="Toggle full screen map" aria-label="Toggle full screen map">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="mapFullIcon">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            </svg>
+          </button>
+          <button class="map-hdr-btn map-minimize-btn" id="mapMinimizeBtn" type="button" title="Minimize map" aria-label="Minimize map">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 4v5H4M15 20v-5h5M4 9l5-5M20 15l-5 5" />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <div class="map-split-chips" role="group" aria-label="Quick destinations">
+        <button class="map-chip-btn active" data-map-dest="here" type="button">Current</button>
+        <button class="map-chip-btn" data-map-dest="work" type="button">Work</button>
+        <button class="map-chip-btn" data-map-dest="home" type="button">Home</button>
+        <button class="map-chip-btn" data-map-dest="fuel" type="button">Fuel</button>
+        <button class="map-chip-btn" data-map-dest="parking" type="button">Parking</button>
+      </div>
+      <div class="map-frame-wrap">
+        <iframe id="mapEmbedFrame" class="map-embed-frame" title="Google Maps live view" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        <div class="map-offline-note" id="mapOfflineNote" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z" />
+            <circle cx="12" cy="10" r="2.5" />
+          </svg>
+          <strong id="mapOfflineTitle">Map offline</strong>
+          <span id="mapOfflineSub">Connect to internet or a CarPlay bridge to load live tiles.</span>
+          <button class="panel-btn-pill primary" id="mapOfflineOpenBtn" type="button">Open Google Maps</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Persistent Overlay Panel (occupies Left + Center columns; Right sidebar stays visible!) -->
+    <section class="card overlay-panel" id="overlayPanel" aria-label="Details panel" hidden>
+      <header class="overlay-header">
+        <h2 class="overlay-title" id="overlayTitle">Panel</h2>
+        <button class="overlay-close" id="overlayCloseBtn" type="button" aria-label="Close panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </header>
+      <div class="hairline-h"></div>
+      <div class="overlay-body" id="overlayBody"></div>
+    </section>
+
+    <!-- Right Column (Persistent): Compact Music, JK Tyre TREEL TPMS, Mute, Quick Dock -->
+    <aside class="side-col" aria-label="Media, TPMS, and quick controls">
+      <div class="card music-card">
+        <div class="music-meta" id="musicMetaBtn" role="button" tabindex="0" title="Tap to pick local audio or connect CarPlay">
+          <div class="music-title-row">
+            <div class="music-title" id="musicTitle">Evening Drive</div>
+            <span class="carplay-dot" id="carplayDot" title="CarPlay bridge status"></span>
+          </div>
+          <div class="music-sub" id="musicSub">CarPlay music • Ready</div>
+        </div>
+        <div class="music-controls">
+          <button class="media-btn" id="prevTrackBtn" type="button" aria-label="Previous track">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4.5" y="5" width="3" height="14" rx="0.8" fill="currentColor" />
+              <path d="M19.5 5.4v13.2L8.8 12l10.7-6.6z" fill="currentColor" />
+            </svg>
+          </button>
+          <button class="media-btn media-btn-main" id="playPauseBtn" type="button" aria-label="Play or pause">
+            <svg viewBox="0 0 24 24" id="playPauseIcon" aria-hidden="true"></svg>
+          </button>
+          <button class="media-btn" id="nextTrackBtn" type="button" aria-label="Next track">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="16.5" y="5" width="3" height="14" rx="0.8" fill="currentColor" />
+              <path d="M4.5 5.4v13.2L15.2 12 4.5 5.4z" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- JK Tyre TREEL TPMS Widget -->
+      <button class="card tpms-card" id="tpmsCardBtn" type="button" aria-label="Open JK Tyre TREEL TPMS details">
+        <div class="tpms-head">
+          <span class="tpms-brand">TREEL TPMS</span>
+          <span class="tpms-src-chip" id="tpmsSourceChip">
+            <span class="tpms-src-dot" id="tpmsSrcDot"></span>
+            <span id="tpmsSrcText">Sample</span>
+          </span>
+        </div>
+        <div class="tpms-diagram-row">
+          <div class="tpms-col">
+            <div class="tpms-wheel-readout" id="tpmsFL">
+              <span class="tpms-psi">33</span>
+              <span class="tpms-meta">FL • 31°</span>
+            </div>
+            <div class="tpms-wheel-readout" id="tpmsRL">
+              <span class="tpms-psi">32</span>
+              <span class="tpms-meta">RL • 30°</span>
+            </div>
+          </div>
+          <svg class="tpms-car-svg" viewBox="0 0 64 116" aria-hidden="true">
+            <rect x="2" y="16" width="9" height="22" rx="3" id="tyreShapeFL" fill="#5fc269" />
+            <rect x="53" y="16" width="9" height="22" rx="3" id="tyreShapeFR" fill="#5fc269" />
+            <rect x="2" y="76" width="9" height="22" rx="3" id="tyreShapeRL" fill="#5fc269" />
+            <rect x="53" y="76" width="9" height="22" rx="3" id="tyreShapeRR" fill="#5fc269" />
+            <rect x="13" y="8" width="38" height="100" rx="14" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.5" />
+            <path d="M18 32 C22 24 42 24 46 32 L44 46 C38 42 26 42 20 46 Z" fill="currentColor" opacity="0.28" />
+            <path d="M20 74 C26 78 38 78 44 74 L46 86 C42 93 22 93 18 86 Z" fill="currentColor" opacity="0.22" />
+          </svg>
+          <div class="tpms-col tpms-col-right">
+            <div class="tpms-wheel-readout" id="tpmsFR">
+              <span class="tpms-psi">33</span>
+              <span class="tpms-meta">FR • 32°</span>
+            </div>
+            <div class="tpms-wheel-readout" id="tpmsRR">
+              <span class="tpms-psi">32</span>
+              <span class="tpms-meta">RR • 31°</span>
+            </div>
+          </div>
+        </div>
+      </button>
+
+      <button class="card mute-btn" id="muteBtn" type="button" aria-pressed="false">
+        <span class="mute-icon" id="muteIcon" aria-hidden="true"></span>
+        <span class="mute-label" id="muteLabel">Mute</span>
+      </button>
+
+      <div class="card dock-card" id="dockCard" aria-label="Quick shortcuts">
+        <!-- Rendered dynamically: 4 customizable slots + Theme toggle + All apps/Close -->
+      </div>
+    </aside>
+  </main>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="carPhotoInput" accept="image/*" hidden />
+  <input type="file" id="docFileInput" accept="image/*" hidden />
+  <input type="file" id="welcomeAudioInput" accept="audio/*" hidden />
+  <input type="file" id="localAudioInput" accept="audio/*" multiple hidden />
+
+  <!-- Subtle toast feedback -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
